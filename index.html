@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Para Mi Amorcito — Te amo</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #0f1022;
+      color: #fff;
+      font-family: Inter, system-ui, sans-serif;
+      text-align: center;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* Texto final con borde luminoso y efecto latido */
+    .texto-final {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3rem;
+      font-weight: bold;
+      color: #ff80aa;
+      text-shadow: 0 0 15px #ff4da6, 0 0 30px #ff1a8c;
+      opacity: 0;
+      animation: textPulse 2s infinite ease-in-out, textGlow 3s infinite alternate;
+    }
+    .texto-final.visible {
+      opacity: 1;
+    }
+
+    @keyframes textPulse {
+      0% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.1); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+
+    @keyframes textGlow {
+      0% { text-shadow: 0 0 10px #ff4da6, 0 0 20px #ff1a8c; }
+      100% { text-shadow: 0 0 30px #ff80aa, 0 0 60px #ff1a8c; }
+    }
+
+    /* Imagen centrada sin recorte */
+    .center-image {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      animation: imagePulse 2s infinite ease-in-out, imageGlow 3s infinite alternate;
+    }
+    .center-image img {
+      display: block;
+      max-width: 300px;
+      max-height: 300px;
+      width: auto;
+      height: auto;
+    }
+
+    @keyframes imagePulse {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes imageGlow {
+      0% { filter: drop-shadow(0 0 10px #ff4da6); }
+      100% { filter: drop-shadow(0 0 30px #ff80aa); }
+    }
+
+    /* Botón replay */
+    .replay-heart {
+      position: absolute;
+      bottom: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      cursor: pointer;
+      font-size: 2.5rem;
+      color: #ff4da6;
+      animation: pulse 1.4s infinite;
+    }
+    @keyframes pulse {
+      0%,100%{transform:translateX(-50%) scale(1);}
+      50%{transform:translateX(-50%) scale(1.2);}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Imagen inicial -->
+  <div class="center-image" id="centerImage1">
+    <img src="6AM.jpg" alt="Liceth">
+  </div>
+
+  <!-- Imagen secundaria -->
+  <div class="center-image" id="centerImage2">
+    <img src="dedic2.JPG" alt="Liceth 2">
+  </div>
+
+  <!-- Texto final -->
+  <div class="texto-final" id="texto">Te Amo 💖</div>
+
+  <!-- Botón replay -->
+  <div class="replay-heart" id="replay">❤️</div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = innerWidth;
+    let H = canvas.height = innerHeight;
+
+    const texto = document.getElementById('texto');
+    const img1 = document.getElementById('centerImage1');
+    const img2 = document.getElementById('centerImage2');
+
+    class Particle{
+      constructor(x,y,angle,speed,size,hue){
+        this.x=x; this.y=y;
+        this.vx=Math.cos(angle)*speed;
+        this.vy=Math.sin(angle)*speed;
+        this.size=size;
+        this.life=1;
+        this.decay=0.015+Math.random()*0.02;
+        this.hue=hue;
+        this.alpha=1;
+      }
+      update(){
+        this.vx*=0.995; this.vy*=0.995; this.vy+=0.02;
+        this.x+=this.vx; this.y+=this.vy;
+        this.life-=this.decay; this.alpha=Math.max(0,this.life);
+      }
+      draw(){
+        ctx.save();
+        ctx.globalAlpha=this.alpha;
+        ctx.beginPath();
+        ctx.fillStyle=`hsl(${this.hue},95%,60%)`;
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    let particles=[];
+    function explode(x,y,colorHue,amount=120){
+      for(let i=0;i<amount;i++){
+        const angle=Math.random()*Math.PI*2;
+        const speed=2+Math.random()*6;
+        const size=1+Math.random()*3;
+        particles.push(new Particle(x,y,angle,speed,size,colorHue+Math.random()*40-20));
+      }
+    }
+
+    const heart={
+      points:[],
+      generated:false,
+      generate(scale=12,cx=W/2,cy=H/2){
+        this.points=[];
+        for(let t=0;t<=Math.PI*2;t+=0.02){
+          const x=16*Math.pow(Math.sin(t),3);
+          const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+          this.points.push({x:cx+x*scale,y:cy-y*scale});
+        }
+        this.generated=true;
+      },
+      draw(progress){
+        if(!this.generated) this.generate();
+        const total=this.points.length;
+        const upto=Math.floor(total*progress);
+        ctx.save();
+        ctx.lineWidth=Math.max(2,Math.min(8,W/120));
+        ctx.lineCap='round';
+        ctx.shadowColor='rgba(255,60,129,0.55)';
+        ctx.shadowBlur=18;
+        ctx.strokeStyle='rgba(255,255,255,0.05)';
+        ctx.beginPath();
+        for(let i=0;i<upto;i++){
+          const p=this.points[i];
+          if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur=0;
+        ctx.strokeStyle='rgba(255,60,129,0.95)';
+        ctx.beginPath();
+        for(let i=0;i<upto;i++){
+          const p=this.points[i];
+          if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    let stage=0; let stageStart=performance.now(); let heartProgress=0;
+
+    function startSequence(){
+      particles=[]; stage=1; stageStart=performance.now(); heartProgress=0;
+      texto.classList.remove('visible');
+      img1.style.display='none';
+      img2.style.display='none';
+
+      const cx=W/2,cy=H/2-40;
+      setTimeout(()=>explode(cx,cy,320,140),100);
+      setTimeout(()=>explode(cx-150,cy+20,280,90),350);
+      setTimeout(()=>explode(cx+160,cy+10,340,90),500);
+      setTimeout(()=>{stage=2; stageStart=performance.now();},1200);
+
+      setTimeout(()=>{
+        stage=3;
+        img1.style.display='block';
+        texto.classList.add('visible');
+
+        // Después de 5 segundos, ocultar la primera imagen y mostrar la segunda
+        setTimeout(()=>{
+          img1.style.display='none';
+          img2.style.display='block';
+        },5000);
+
+      },2400);
+    }
+
+    window.addEventListener('resize',()=>{
+      W=canvas.width=innerWidth; H=canvas.height=innerHeight;
+      heart.generate(Math.max(8,Math.min(20,W/80)),W/2,H/2-40);
+    });
+
+    document.getElementById('replay').addEventListener('click',()=>{
+      startSequence();
+    });
+
+    heart.generate(Math.max(8,Math.min(20,W/80)),W/2,H/2-40);
+
+    function loop(now){
+      ctx.clearRect(0,0,W,H);
+      for(let i=0;i<60;i++){
+        const sx=(i*31)%W, sy=(i*97)%H;
+        ctx.globalAlpha=0.04;
+        ctx.fillStyle='#ffffff';
+        ctx.fillRect((sx+now*0.02)%W,(sy+Math.sin(now*0.0005+i)*6)%H,1.2,1.2);
+      }
+      for(let i=particles.length-1;i>=0;i--){
+        particles[i].update();
+        particles[i].draw();
+        if(particles[i].life<=0) particles.splice(i,1);
+      }
+      if(stage===2){
+        const elapsed=now-stageStart;
+        const dur=1100;
+        heartProgress=Math.min(1,elapsed/dur);
+        heart.draw(heartProgress);
+      } else if(stage>2){
+        heart.draw(1);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load',()=>{startSequence(); requestAnimationFrame(loop);});
+  </script>
+</body>
+</html>
