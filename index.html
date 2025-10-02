@@ -301,12 +301,21 @@ footer {
 <div id="letterModal">
   <div id="letterContent">
     <span class="close">&times;</span>
-    <h2>Carta para mi Amorcito 💖</h2>
-    <p>Para mi Amorcito 💖<br>
-    Desde que llegaste a mi vida descubrí un amor diferente, uno que me llena el alma y me hace sonreír incluso en silencio. Tú no solo conquistaste mi corazón, también me enseñaste lo que es amar de verdad.<br><br>
-    Eres mi inspiración, mi paz y mi alegría. Cada palabra tuya me acaricia, cada mirada me envuelve, y cada instante a tu lado se vuelve un recuerdo eterno.<br><br>
-    Gracias, Amorcito, por hacerme sentir lo que nunca antes había sentido. Prometo seguir cuidando este amor, para que cada día vuelvas a enamorarte de mí, como yo me enamoro de ti a cada instante.<br><br>
-    Con todo mi amor,<br>
+    <h1>Carta para mi Amorcito 💖</h1>
+    <p>Para mi Amorcito 💖<br><br>
+
+        Desde que llegaste a mi vida descubrí que el amor no es un cuento de hadas ni una mentira que hiere… es tu risa, es tu voz, es tu mirada que me devuelve la fe.<br><br>
+        Antes de ti, ambos caminamos por senderos rotos, con el corazón herido por traiciones, descuidos y vacíos. Nos convencimos de que el amor era solo dolor disfrazado de promesas. 
+        Creímos que ya no había lugar para nosotros, que estábamos destinados a seguir con la esperanza apagada.<br><br>
+        Pero el destino nos tenía guardado algo más grande: nos tenía guardados el uno al otro.<br><br>
+        Y en medio de la oscuridad, nos encontramos. No como dos extraños, sino como dos almas que siempre se buscaron y que, por fin, pudieron reconocerse.<br><br>
+        Tú no solo llegaste… tú me devolviste la vida. Me enseñaste que amar no es sufrir, sino descansar en el abrazo de alguien que nunca se suelta. Que el amor verdadero no destruye, construye. 
+        Y contigo estoy aprendiendo que el amor no es miedo: es paz, es hogar, es eternidad.<br><br>
+        Gracias, amorcito, por sostenerme cuando más dudaba, por darme la certeza de que lo mejor siempre llega cuando uno ya no lo espera. Prometo cuidar este amor como el regalo más sagrado de mi vida. 
+        Prometo que cada día me esforzaré por enamorarte de nuevo, porque cada instante contigo me enamora más de ti.<br><br>
+        Eres mi milagro, mi verdad y mi siempre.<br><br>
+        Con todo lo que soy y todo lo que seré, para ti.<br><br>
+
     💞 Gregory
     </p>
   </div>
@@ -322,26 +331,62 @@ footer {
 
 <script>
 // Carrusel moderno
+// Carrusel infinito (sin saltos)
 const track = document.querySelector('.carousel-track');
 const slides = Array.from(track.children);
 let currentIndex = 0;
 
+// Duplicamos las slides al inicio y al final para efecto loop
+const totalSlides = slides.length;
+slides.forEach(slide => track.appendChild(slide.cloneNode(true)));
+slides.forEach(slide => track.insertBefore(slide.cloneNode(true), track.firstChild));
+
+const allSlides = Array.from(track.children);
+const slideWidth = allSlides[0].getBoundingClientRect().width;
+
+// Posicionamos al primer slide original en el centro del track duplicado
+currentIndex = totalSlides;
+track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+
 function updateCarousel() {
-  const slideWidth = slides[0].getBoundingClientRect().width;
+  track.style.transition = 'transform 1.1s ease';
   track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
 }
 
+// Avanzar siguiente
 document.getElementById('next').addEventListener('click', () => {
-  currentIndex = (currentIndex + 1) % slides.length;
+  currentIndex++;
   updateCarousel();
-});
-document.getElementById('prev').addEventListener('click', () => {
-  currentIndex = (currentIndex - 1 + slides.length) % slides.length;
-  updateCarousel();
+  // Reinicio infinito
+  track.addEventListener('transitionend', loopCheck);
 });
 
-// Auto play
-setInterval(()=>{ currentIndex=(currentIndex+1)%slides.length; updateCarousel(); }, 8000);
+// Retroceder anterior
+document.getElementById('prev').addEventListener('click', () => {
+  currentIndex--;
+  updateCarousel();
+  track.addEventListener('transitionend', loopCheck);
+});
+
+function loopCheck() {
+  track.style.transition = 'none';
+  if(currentIndex >= totalSlides * 2){
+    currentIndex = totalSlides;
+    track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+  }
+  if(currentIndex < totalSlides){
+    currentIndex = totalSlides * 2 - 1;
+    track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
+  }
+  track.removeEventListener('transitionend', loopCheck);
+}
+
+// Auto play infinito
+setInterval(() => {
+  currentIndex++;
+  updateCarousel();
+  track.addEventListener('transitionend', loopCheck);
+}, 8000);
 
 // Modal Carta
 const modal = document.getElementById('letterModal');
@@ -351,14 +396,27 @@ letterBtn.onclick = ()=>{ modal.style.display='flex'; }
 closeModal.onclick = ()=>{ modal.style.display='none'; }
 window.onclick = e=>{ if(e.target==modal) modal.style.display='none'; }
 
-// Música control
+// Música control (loop forzado)
 const music = document.getElementById('bgMusic');
 const musicControl = document.getElementById('musicControl');
-let musicPlaying=false;
-musicControl.onclick = ()=>{ 
-  if(musicPlaying){ music.pause(); musicPlaying=false; musicControl.textContent='🎵'; }
-  else { music.play(); musicPlaying=true; musicControl.textContent='🔊'; }
+let musicPlaying = false;
+
+musicControl.onclick = () => {
+  if(musicPlaying){
+    music.pause(); 
+    musicPlaying = false; 
+    musicControl.textContent = '🎵';
+  } else { 
+    music.play(); 
+    musicPlaying = true; 
+    musicControl.textContent = '🔊';
+  }
 }
+
+// Forzar que la música se repita continuamente
+music.addEventListener('ended', () => {
+  if(musicPlaying) music.play();
+});
 
 // Lluvia de corazones
 const canvas = document.getElementById('heartsCanvas');
